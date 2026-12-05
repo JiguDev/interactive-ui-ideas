@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/studio.js": {
+      "maxDuration": 60,
+      "includeFiles": "node_modules/@esbuild/linux-*/bin/esbuild"
+    }
+  }
+}

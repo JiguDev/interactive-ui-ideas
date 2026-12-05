@@ -1,4 +1,6 @@
 import { lazy } from 'react';
+import { lanes, STEPS } from './sequencerPattern.js';
+import '../pages/Experiments.css';
 
 function WaterTankPreview() {
   return (
@@ -32,15 +34,34 @@ function WaterTankPreview() {
   );
 }
 
-/**
- * Central dynamic registry of all interactive UI designs in the collection.
- *
- * To add a new page in the future:
- * 1. Create your React page component under `src/pages/MyNewPage.jsx`
- *    (it receives `{ onNavigateHome, design }` props).
- * 2. Append an entry to the `DESIGNS` array below — categories, search,
- *    routing (`#/design/<id>`), and cards update automatically.
- */
+function OrbitPreview() {
+  return (
+    <div className="experiment-preview orbit-thumbnail" aria-hidden="true">
+      <div className="orbit-board">
+        <div className="orbit-crosshair" />
+        <div className="orbit-track" />
+        <div className="orbit-window" style={{ '--window-angle': '52deg', '--window-end': '64deg' }} />
+        <div className="orbit-globe" />
+        <div className="orbit-satellite"><i /></div>
+      </div>
+    </div>
+  );
+}
+
+function SequencerPreview() {
+  return (
+    <div className="experiment-preview sequencer-thumbnail" aria-hidden="true">
+      <div>
+        {lanes.map(({ name, color, beats }) => (
+          <div key={name} style={{ '--lane-color': color }}>
+            {Array.from({ length: STEPS }, (_, index) => <i key={index} className={beats.includes(index) ? 'is-lit' : ''} />)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export const DESIGNS = [
   {
     id: '404-water-tank',
@@ -55,6 +76,28 @@ export const DESIGNS = [
     preview: WaterTankPreview,
     component: lazy(() => import('../pages/WaterTank404.jsx')),
   },
+  {
+    id: 'orbit-relay',
+    title: 'Orbit Relay',
+    category: 'Games',
+    description: 'Launch a satellite and time each signal to hit a moving docking window. Build a streak as the orbit speeds up.',
+    tags: ['Timing', 'Animation', 'Keyboard'],
+    accent: '#c8ff88',
+    addedAt: 'Dec 2026',
+    preview: OrbitPreview,
+    component: lazy(() => import('../pages/OrbitRelay.jsx')),
+  },
+  {
+    id: 'signal-sequencer',
+    title: 'Signal Sequencer',
+    category: 'Music & Sound',
+    description: 'Arrange beats on a live 16-step grid. Layer four synthesized tracks, tweak the tempo, and hear every edit in the loop.',
+    tags: ['Web Audio', 'Music', 'Sequencer'],
+    accent: '#cfadff',
+    addedAt: 'Dec 2026',
+    preview: SequencerPreview,
+    component: lazy(() => import('../pages/SignalSequencer.jsx')),
+  },
 ];
 
 export function getDesignCategories(designs = DESIGNS) {
@@ -66,8 +109,4 @@ export function getDesignCategories(designs = DESIGNS) {
     { name: 'All', count: designs.length },
     ...Array.from(counts.entries()).map(([name, count]) => ({ name, count })),
   ];
-}
-
-export function findDesignById(id) {
-  return DESIGNS.find((item) => item.id === id) || null;
 }

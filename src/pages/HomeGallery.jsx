@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { DESIGNS, getDesignCategories } from '../data/designsRegistry.jsx';
+import { useMemo, useState } from 'react';
+import { getDesignCategories } from '../data/designsRegistry.jsx';
 
 function DefaultDesignPreview({ design }) {
   return (
@@ -14,16 +14,15 @@ function DefaultDesignPreview({ design }) {
   );
 }
 
-export default function HomeGallery({ onOpenDesign }) {
+export default function HomeGallery({ designs, onOpenDesign }) {
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
-  const dialogRef = useRef(null);
 
-  const categories = useMemo(() => getDesignCategories(DESIGNS), []);
+  const categories = useMemo(() => getDesignCategories(designs), [designs]);
 
   const filteredDesigns = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return DESIGNS.filter((item) => {
+    return designs.filter((item) => {
       const matchesCat = activeCategory === 'All' || item.category === activeCategory;
       if (!matchesCat) return false;
       if (!q) return true;
@@ -34,17 +33,7 @@ export default function HomeGallery({ onOpenDesign }) {
         item.tags.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [query, activeCategory]);
-
-  const openGuideModal = () => {
-    const dlg = dialogRef.current;
-    if (dlg && !dlg.open) dlg.showModal();
-  };
-
-  const closeGuideModal = () => {
-    const dlg = dialogRef.current;
-    if (dlg && dlg.open) dlg.close();
-  };
+  }, [designs, query, activeCategory]);
 
   return (
     <div className="gallery-shell">
@@ -69,16 +58,16 @@ export default function HomeGallery({ onOpenDesign }) {
           </svg>
           <span>Living UI</span>
           <span className="gallery-count">
-            {DESIGNS.length} {DESIGNS.length === 1 ? 'Design' : 'Designs'}
+            {designs.length} {designs.length === 1 ? 'Design' : 'Designs'}
           </span>
         </div>
 
-        <button type="button" className="gallery-add-btn" onClick={openGuideModal}>
+        <a href="#/studio" className="gallery-add-btn">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
           <span>Add page</span>
-        </button>
+        </a>
       </header>
 
       <main className="gallery-main">
@@ -139,117 +128,76 @@ export default function HomeGallery({ onOpenDesign }) {
               Reset filters
             </button>
           </div>
-        ) : (
-          <section className="designs-grid" aria-label="Collection items">
-            {filteredDesigns.map((design) => {
-              const Preview = design.preview;
-              return (
-                <article
-                  key={design.id}
-                  className="design-card"
-                  style={{ '--card-accent': design.accent || '#4fd1e8' }}
-                >
-                  <div className="design-card-media">
-                    {Preview ? <Preview design={design} /> : <DefaultDesignPreview design={design} />}
+        ) : null}
+
+        <section className="designs-grid" aria-label="Collection items">
+          {filteredDesigns.map((design) => {
+            const Preview = design.preview;
+            return (
+              <article
+                key={design.id}
+                className="design-card"
+                style={{ '--card-accent': design.accent || '#4fd1e8' }}
+              >
+                <div className="design-card-media">
+                  {Preview ? <Preview design={design} /> : <DefaultDesignPreview design={design} />}
+                </div>
+
+                <header className="design-card-header">
+                  <div className="design-card-meta">
+                    <span className="design-card-category">{design.category}</span>
+                    <span className="design-card-date">{design.addedAt}</span>
                   </div>
+                  <h2 className="design-card-title">
+                    <a
+                      href={`#/design/${design.id}`}
+                      className="card-link"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenDesign(design.id);
+                      }}
+                    >
+                      {design.title}
+                    </a>
+                  </h2>
+                </header>
 
-                  <header className="design-card-header">
-                    <div className="design-card-meta">
-                      <span className="design-card-category">{design.category}</span>
-                      <span className="design-card-date">{design.addedAt}</span>
-                    </div>
-                    <h2 className="design-card-title">
-                      <a
-                        href={`#/design/${design.id}`}
-                        className="card-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          onOpenDesign(design.id);
-                        }}
-                      >
-                        {design.title}
-                      </a>
-                    </h2>
-                  </header>
+                <div className="design-card-content">
+                  <p className="design-card-desc">{design.description}</p>
+                  <ul className="design-card-tags" aria-label="Technologies">
+                    {design.tags.map((tag) => (
+                      <li key={tag} className="design-tag">
+                        {tag}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
-                  <div className="design-card-content">
-                    <p className="design-card-desc">{design.description}</p>
-                    <ul className="design-card-tags" aria-label="Technologies">
-                      {design.tags.map((tag) => (
-                        <li key={tag} className="design-tag">
-                          {tag}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                <footer className="design-card-footer">
+                  <span className="design-card-cta">
+                    Open interactive page
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path
+                        d="M5 12H19M13 6L19 12L13 18"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </footer>
+              </article>
+            );
+          })}
 
-                  <footer className="design-card-footer">
-                    <span className="design-card-cta">
-                      Open interactive page
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path
-                          d="M5 12H19M13 6L19 12L13 18"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </span>
-                  </footer>
-                </article>
-              );
-            })}
-
-            <button type="button" className="design-slot-card" onClick={openGuideModal}>
-              <span className="slot-plus" aria-hidden="true">
-                +
-              </span>
-              <span className="slot-title">Add your next design</span>
-              <span className="slot-sub">
-                Register any React page in <code>src/data/designsRegistry.jsx</code>
-              </span>
-            </button>
-          </section>
-        )}
+          <a href="#/studio" className="design-slot-card">
+            <span className="slot-plus" aria-hidden="true">+</span>
+            <span className="slot-title">Add your next design</span>
+            <span className="slot-sub">Code, preview, and publish in Design Studio.</span>
+          </a>
+        </section>
       </main>
-
-      <dialog
-        ref={dialogRef}
-        className="guide-dialog"
-        onClick={(e) => {
-          if (e.target === dialogRef.current) closeGuideModal();
-        }}
-      >
-        <div className="guide-dialog-inner">
-          <div className="guide-dialog-head">
-            <h3>Add a new page to the collection</h3>
-            <button
-              type="button"
-              className="guide-close-btn"
-              onClick={closeGuideModal}
-              aria-label="Close guide"
-            >
-              ✕
-            </button>
-          </div>
-          <p className="guide-dialog-text">
-            Drop your new React component into <code>src/pages/</code> and register it in{' '}
-            <code>src/data/designsRegistry.jsx</code>. Categories, search, routing, and cards update
-            automatically:
-          </p>
-          <pre className="guide-code">{`{
-  id: 'magnetic-cards',
-  title: 'Magnetic Glass Cards',
-  category: 'Micro-interactions',
-  description: 'Cursor-reactive frosted cards...',
-  tags: ['CSS', 'Spring Physics'],
-  accent: '#a78bfa',
-  addedAt: 'Dec 2026',
-  component: lazy(() => import('../pages/MagneticCards.jsx')),
-}`}</pre>
-        </div>
-      </dialog>
     </div>
   );
 }
