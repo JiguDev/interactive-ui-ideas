@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Chess } from 'chess.js';
 import ArcadeLayout from './ArcadeLayout.jsx';
 import { chooseAiMove, LEVELS } from '../chess/engine.js';
+import { useChessFeedback } from '../chess/feedback.js';
 import { claimableDraw, clockText, COLORS, createMatch, DEFAULT_SETTINGS, finishMatch, opposite, playMove, remainingTime, settleTimeout, undoMoves } from '../chess/match.js';
 import './ChessGame.css';
 
@@ -41,7 +42,20 @@ function Promotion({ moves, onChoose, onCancel }) {
   );
 }
 
-function Setup({ settings, onChange, onStart, onCancel }) {
+function FeedbackControls({ sound, haptics, supportsHaptics, toggle }) {
+  return (
+    <div className="chess-feedback" role="group" aria-label="Game feedback">
+      <button type="button" className="arcade-secondary" aria-label="Sound effects" aria-pressed={sound} onClick={() => toggle('sound')}>
+        Sound <span>{sound ? 'on' : 'off'}</span>
+      </button>
+      {supportsHaptics && <button type="button" className="arcade-secondary" aria-label="Haptics" aria-pressed={haptics} onClick={() => toggle('haptics')}>
+        Haptics <span>{haptics ? 'on' : 'off'}</span>
+      </button>}
+    </div>
+  );
+}
+
+function Setup({ settings, onChange, onStart, onCancel, feedback }) {
   const update = (key, value) => onChange((previous) => ({ ...previous, [key]: value }));
   function startIfValid(form) {
     if (form.reportValidity()) onStart();
@@ -94,6 +108,7 @@ function Setup({ settings, onChange, onStart, onCancel }) {
           </label>
         </div>
       </>}
+      <FeedbackControls {...feedback} />
       <div className="arcade-actions">
         <button className="arcade-primary" type="button" onClick={(event) => startIfValid(event.currentTarget.form)}>Start game</button>
         {onCancel && <button className="arcade-secondary" type="button" onClick={onCancel}>Cancel</button>}
@@ -150,6 +165,8 @@ function MoveEffects({ animation, flipped }) {
 }
 
 export default function ChessGame() {
+  const feedback = useChessFeedback();
+  const { onMove: playFeedback } = feedback;
   const [idleBoard] = useState(() => new Chess());
   const [match, setMatch] = useState(null);
   const matchRef = useRef(null);
@@ -166,6 +183,7 @@ export default function ChessGame() {
   const [resigning, setResigning] = useState(false);
   const [clockMoment, setClockMoment] = useState(0);
   const boardRef = useRef(null);
+  const setupRef = useRef(null);
   const game = match?.game ?? idleBoard;
   const turn = game.turn();
   const result = match?.result;
@@ -200,6 +218,7 @@ export default function ChessGame() {
       refresh();
       return;
     }
+    playFeedback(move, current.game.isCheck(), current.result?.kind === 'checkmate');
     if (human) focusSquare(move.to);
     const nextFlip = current.settings.mode === 'local' ? current.game.turn() === 'b' : undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -209,13 +228,21 @@ export default function ChessGame() {
       setAnimation({ move, pieces: motionPieces(move), nextFlip });
     }
     refresh();
-  }, [focusSquare]);
+  }, [focusSquare, playFeedback]);
 
   useEffect(() => {
     if (!match) return;
-    if (window.matchMedia('(max-width: 650px)').matches) boardRef.current?.scrollIntoView({ block: 'nearest' });
+    if (window.matchMedia('(max-width: 650px)').matches) {
+      boardRef.current?.closest('.chess-board-panel')?.scrollIntoView({ block: 'nearest' });
+    }
     focusSquare(match.settings.mode === 'ai' && match.settings.side === 'b' ? 'e7' : 'e2');
   }, [focusSquare, match]);
+
+  useEffect(() => {
+    if (configuring && match && window.matchMedia('(max-width: 650px)').matches) {
+      setupRef.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [configuring, match]);
 
   useEffect(() => {
     if (!animation) return;
@@ -312,6 +339,7 @@ export default function ChessGame() {
   }
 
   function startGame(settings) {
+    feedback.prime();
     const now = performance.now();
     const next = createMatch({ ...settings, minutes: Number(settings.minutes), increment: Number(settings.increment) }, now);
     matchRef.current = next;
@@ -363,31 +391,13 @@ export default function ChessGame() {
   return (
     <ArcadeLayout theme="chess" title="Chess" instructions="Play a friend on this device or challenge the AI. Set a clock and per-move increment, or play at your own pace.">
       <div className={`chess-layout${configuring ? ' is-configuring' : ''}`}>
-        <aside className="arcade-panel chess-side">
+        <aside ref={setupRef} className="arcade-panel chess-side">
           {configuring
-            ? <Setup settings={setup} onChange={setSetup} onStart={() => startGame(setup)} onCancel={match ? () => setConfiguring(false) : null} />
-            : <>
-              <div className="chess-match-details">
+            ? <Setup settings={setup} onChange={setSetup} feedback={feedback} onStart={() => startGame(setup)} onCancel={match ? () => setConfiguring(false) : null} />
+            : <div className="chess-match-details">
                 <span>{match.settings.mode === 'ai' ? `vs AI · ${LEVELS[match.settings.difficulty].label}` : '2 Players'}</span>
                 <span>{match.settings.timed ? `${match.settings.minutes} min + ${match.settings.increment} ${match.settings.unit === 'minutes' ? 'min' : 'sec'}` : 'Untimed'}</span>
-              </div>
-              <div className="arcade-actions">
-                <button className="arcade-primary" type="button" onClick={() => setConfiguring(true)}>New game</button>
-                <button className="arcade-secondary" type="button" onClick={undo} disabled={!canUndo}>Undo</button>
-                {match.settings.mode === 'ai' &&
-                  <button className="arcade-secondary" type="button" onClick={() => setFlipped(!flipped)} disabled={Boolean(animation)}>Flip board</button>}
-                {canClaim && <button className="arcade-secondary" type="button" onClick={() => adjudicate('claim')}>Claim draw</button>}
-                {!result && !aiTurn && !resigning &&
-                  <button className="arcade-secondary" type="button" onClick={() => setResigning(true)}>Resign</button>}
-              </div>
-              {resigning && <div className="chess-resign">
-                <p>Resign as {COLORS[turn]}?</p>
-                <div className="arcade-actions">
-                  <button className="arcade-secondary" type="button" onClick={() => setResigning(false)}>Cancel</button>
-                  <button className="arcade-primary" type="button" onClick={() => adjudicate('resign')}>Confirm resignation</button>
-                </div>
               </div>}
-            </>}
           {match && <>
             <h2>Moves</h2>
             {history.length ? (
@@ -435,6 +445,27 @@ export default function ChessGame() {
             {animation && <MoveEffects animation={animation} flipped={flipped} />}
           </div>
           {match && <ChessClock color={opposite(topColor)} match={match} now={clockMoment} />}
+          {match && !configuring && <div className="chess-toolbar">
+            <div className="chess-toolbar-actions">
+              <div className="arcade-actions">
+                <button className="arcade-primary" type="button" onClick={() => setConfiguring(true)}>New game</button>
+                <button className="arcade-secondary" type="button" onClick={undo} disabled={!canUndo}>Undo</button>
+                {match.settings.mode === 'ai' &&
+                  <button className="arcade-secondary" type="button" onClick={() => setFlipped(!flipped)} disabled={Boolean(animation)}>Flip board</button>}
+                {canClaim && <button className="arcade-secondary" type="button" onClick={() => adjudicate('claim')}>Claim draw</button>}
+                {!result && !aiTurn && !resigning &&
+                  <button className="arcade-secondary" type="button" onClick={() => setResigning(true)}>Resign</button>}
+              </div>
+              <FeedbackControls {...feedback} />
+            </div>
+              {resigning && <div className="chess-resign">
+                <p>Resign as {COLORS[turn]}?</p>
+                <div className="arcade-actions">
+                  <button className="arcade-secondary" type="button" onClick={() => setResigning(false)}>Cancel</button>
+                  <button className="arcade-primary" type="button" onClick={() => adjudicate('resign')}>Confirm resignation</button>
+                </div>
+              </div>}
+          </div>}
         </section>
       </div>
       {promotion && <Promotion moves={promotion} onChoose={(move) => commitMove(match, move, true)}

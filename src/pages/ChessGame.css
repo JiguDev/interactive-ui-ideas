@@ -163,3 +163,44 @@
 @media (prefers-reduced-motion: reduce) {
   .chess-check-ring, .chess-result.is-win, .chess-result.is-win > span { animation: none; }
 }
+
+.chess-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.chess-feedback button { white-space: nowrap; }
+.chess-feedback button[aria-pressed='true'] { border-color: #cee9ae79; background: #cee9ae15; }
+.chess-feedback button span { color: var(--arcade-muted); font-weight: 500; }
+.chess-toolbar { margin-top: 10px; }
+.chess-toolbar-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 650px) {
+  .arcade--chess { padding: 14px clamp(10px, 3vw, 18px) 28px; }
+  .arcade--chess .arcade-intro { margin: 17px 0 13px; }
+  .arcade--chess .arcade-intro h1 { font-size: clamp(2.05rem, 9vw, 3.3rem); }
+  .arcade--chess .arcade-intro p { font-size: .9rem; margin-top: 7px; }
+  .chess-layout { gap: 9px; }
+  .chess-side, .chess-board-panel { scroll-margin-top: 10px; }
+  .chess-board-panel { padding: 7px; }
+  .chess-setup { gap: 9px; }
+  .chess-setup .chess-mode label { padding-inline: 8px; }
+  .chess-mode label, .chess-setup :is(select, input[type='number']), .chess-setup button,
+  .chess-toolbar button, .chess-result button, .chess-promotion button { min-height: 44px; }
+  .chess-status { font-size: 14px; margin-bottom: 7px; }
+  .chess-result .chess-status { margin-bottom: 0; }
+  .chess-player { padding-block: 5px; }
+  .chess-toolbar-actions { display: grid; gap: 7px; }
+  .chess-toolbar .arcade-actions { gap: 6px; }
+  .chess-toolbar .arcade-actions > button, .chess-feedback > button { flex: 1 1 auto; padding-inline: 9px; }
+  .chess-moves { max-height: 170px; }
+  .chess-square { -webkit-tap-highlight-color: transparent; }
+  .chess-square:active:not(.is-selected) { box-shadow: inset 0 0 0 2px #172b20b5; }
+}

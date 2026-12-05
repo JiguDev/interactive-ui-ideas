@@ -43,7 +43,7 @@ const builtInProjects = {
   },
   chess: {
     page: 'pages/ChessGame.jsx',
-    files: ['pages/ArcadeLayout.jsx', 'pages/Arcade.css', 'pages/ChessGame.css', 'chess/match.js', 'chess/engine.js'],
+    files: ['pages/ArcadeLayout.jsx', 'pages/Arcade.css', 'pages/ChessGame.css', 'chess/match.js', 'chess/engine.js', 'chess/feedback.js'],
     dependencies: { 'chess.js': '1.4.0' },
     action: '.chess-setup .arcade-primary',
     expected: 'White to move.',
@@ -110,7 +110,7 @@ function projectDetails(design) {
 const builtInSources = import.meta.glob([
   '../pages/{WaterTank404,OrbitRelay,SignalSequencer,ArcadeLayout,GooseDuel,FridgeFaceOff,ChessGame,KaleidoInk}.jsx',
   '../pages/{Experiments,Arcade,ChessGame}.css',
-  '../chess/{match,engine}.js',
+  '../chess/{match,engine,feedback}.js',
   '../index.css',
   '../{physics,simulation,rendering,audio}/*.js',
   '../data/sequencerPattern.js',
