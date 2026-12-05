@@ -8,6 +8,7 @@ import { FILE_LIMIT, FILE_PATH, newProject } from '../studio/project.js';
 import './Studio.css';
 
 const DRAFT_KEY = 'living-ui:studio:v1';
+const NO_DIAGNOSTICS = [];
 
 function openFile(project) {
   return Object.hasOwn(project.files, project.preferredFile) ? project.preferredFile : project.entry;
@@ -58,6 +59,7 @@ function StudioEditor({ onPublished, design, initialProject }) {
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState(null);
+  const [problemToOpen, setProblemToOpen] = useState(null);
   const [published, setPublished] = useState(null);
   const [stored, setStored] = useState(true);
   const [requestId, setRequestId] = useState(0);
@@ -112,6 +114,7 @@ function StudioEditor({ onPublished, design, initialProject }) {
 
   async function run(intent) {
     if (requestRef.current) return;
+    setProblemToOpen(null);
     const publishing = intent === 'publish';
     const request = new AbortController();
     requestRef.current = request;
@@ -145,12 +148,16 @@ function StudioEditor({ onPublished, design, initialProject }) {
         }
       }
     } catch (error) {
-      if (!request.signal.aborted) setNotice({ error: true, text: error.message });
+      if (!request.signal.aborted) setNotice({
+        error: true, text: error.message, diagnostics: error.diagnostics, files: project.files,
+      });
     } finally {
       requestRef.current = null;
       if (!request.signal.aborted) setBusy('');
     }
   }
+
+  const diagnostics = notice?.files === project.files ? notice.diagnostics ?? NO_DIAGNOSTICS : NO_DIAGNOSTICS;
 
   return (
     <main className="studio-shell">
@@ -181,10 +188,19 @@ function StudioEditor({ onPublished, design, initialProject }) {
           setEditorReset((value) => value + 1);
           setPreview(null);
           setNotice(null);
+          setProblemToOpen(null);
         }}>Discard draft and load published version</button>
       </div>}
       <div className="studio-feedback" aria-live="polite">
         {notice && <pre className={notice.error ? 'studio-error' : 'studio-success'}>{notice.text}</pre>}
+        {diagnostics.length > 0 && <div className="studio-problems" aria-label="Compiler error locations">
+          {diagnostics.map((problem, index) => (
+            <button key={index} className="studio-button" type="button"
+              onClick={() => { setSelected(problem.file); setProblemToOpen({ ...problem }); }}>
+              {problem.file}:{problem.line}:{problem.column + 1}
+            </button>
+          ))}
+        </div>}
         {published && <p className="studio-success">
           {published.duplicate ? 'This version is already published.' : design ? 'Design updated in the collection.' : 'Published to the collection.'}
           {' '}<a href={`#/design/${published.design.id}`}>Open design</a>
@@ -227,10 +243,13 @@ function StudioEditor({ onPublished, design, initialProject }) {
             {selected !== project.entry && selected !== 'package.json' &&
               <button className="studio-text-button" onClick={removeFile}>Delete file</button>}
           </div>
-          <CodeEditor key={`${selected}:${editorReset}`} name={selected} source={source}
-            onChange={(content) => setProject((previous) => ({
-              ...previous, files: { ...previous.files, [selected]: content },
-            }))} />
+          <CodeEditor key={editorReset} name={selected} source={source} files={project.files}
+            diagnostics={diagnostics} problemToOpen={problemToOpen}
+            onPreview={() => run('preview')}
+            onChange={(filename, content) => {
+              setProblemToOpen(null);
+              setProject((previous) => ({ ...previous, files: { ...previous.files, [filename]: content } }));
+            }} />
           {selected === 'package.json' && <p className="studio-inline-help">
             Add browser-compatible npm packages to <code>dependencies</code> with exact versions, for example <code>"canvas-confetti": "1.9.3"</code>.
           </p>}

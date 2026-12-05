@@ -11,9 +11,10 @@ const CDN_BYTES = 4 * 1024 * 1024;
 const loaders = { '.js': 'js', '.jsx': 'jsx', '.ts': 'ts', '.tsx': 'tsx', '.css': 'css', '.json': 'json' };
 
 export class StudioError extends Error {
-  constructor(message, status = 400) {
+  constructor(message, status = 400, diagnostics) {
     super(message);
     this.status = status;
+    this.diagnostics = diagnostics;
   }
 }
 
@@ -156,7 +157,17 @@ export async function compileProject({ entry, files, dependencies }) {
     };
   } catch (error) {
     if (!error.errors) throw error;
-    const messages = await formatMessages(error.errors.slice(0, 6), { kind: 'error', color: false });
-    throw new StudioError(messages.join('\n').trim(), 422);
+    const problems = error.errors.slice(0, 6);
+    const messages = await formatMessages(problems, { kind: 'error', color: false });
+    const diagnostics = problems.flatMap(({ text, location }) => {
+      const file = location?.file.replace(/^project:/, '');
+      if (!sources.has(file) || !location.line) return [];
+      // esbuild reports byte offsets while the editor uses UTF-16 positions.
+      const bytes = Buffer.from(location.lineText);
+      const column = bytes.subarray(0, location.column).toString().length;
+      const length = bytes.subarray(location.column, location.column + location.length).toString().length;
+      return [{ file, line: location.line, column, length, message: text }];
+    });
+    throw new StudioError(messages.join('\n').trim(), 422, diagnostics);
   }
 }

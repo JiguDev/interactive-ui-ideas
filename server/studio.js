@@ -71,7 +71,7 @@ export async function handleStudio(request, env = process.env) {
       activeBuilds -= 1;
     }
   } catch (error) {
-    if (error instanceof StudioError) return json({ error: error.message }, error.status);
+    if (error instanceof StudioError) return json({ error: error.message, diagnostics: error.diagnostics }, error.status);
     // Avoid exposing credentials and upstream URLs through API errors or server logs.
     return json({ error: 'Studio could not finish the request. Try again in a moment.' }, 502);
   }

@@ -41,6 +41,7 @@
   font-size: 13px;
   line-height: 1.5;
 }
+.studio-problems { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .studio-feedback a { color: inherit; text-decoration: underline; }
 .studio-error, .frame-error { background: #321e29; color: #ffc3d2; }
 .studio-success { background: #17312b; color: #b2f7d9; }
@@ -108,7 +109,12 @@
 .studio-code .cm-scroller { overflow: auto; font: 12px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .studio-code .cm-content { padding-block: 12px; }
 .studio-code .cm-gutters { background: #111a24; color: #91a2b5; }
-.studio-code .cm-activeLine, .studio-code .cm-activeLineGutter { background: #203142; }
+.studio-code .cm-activeLine { background: #74b8ff1c; }
+.studio-code .cm-activeLineGutter { background: #203142; }
+.studio-code .cm-editor .cm-selectionBackground { background: #325375; }
+.studio-code .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: #3a6794; }
+.studio-code .cm-tooltip-autocomplete { border: 1px solid #7186a9; background: #172333; color: #f0f6ff; }
+.studio-code .cm-tooltip-autocomplete > ul > li[aria-selected='true'] { background: #2f557d; color: #fff; }
 .studio-code .cm-focused { outline: 2px solid #9beeff; outline-offset: -2px; }
 .studio-inline-help { padding: 10px 12px; margin: 0; background: #132231; color: #b1c6db; font-size: 12px; line-height: 1.5; }
 .studio-inline-help code { color: #c0f3ff; }
