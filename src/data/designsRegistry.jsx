@@ -91,7 +91,7 @@ export const DESIGNS = [
     id: 'signal-sequencer',
     title: 'Signal Sequencer',
     category: 'Music & Sound',
-    description: 'Arrange beats on a live 16-step grid. Layer four synthesized tracks, tweak the tempo, and hear every edit in the loop.',
+    description: 'Build a 16-step loop with drums, Casio-style keys, flute, and more. Audition instruments, add tracks, and hear your edits as you play.',
     tags: ['Web Audio', 'Music', 'Sequencer'],
     accent: '#cfadff',
     addedAt: 'Dec 2026',

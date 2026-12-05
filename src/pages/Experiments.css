@@ -43,7 +43,8 @@
 }
 .experiment-primary { background: var(--experiment-accent); color: #161522; border: 1px solid transparent; }
 .experiment-secondary { background: #ffffff09; border: 1px solid #ffffff30; color: inherit; }
-.experiment-actions button:hover { filter: brightness(1.13); }
+.experiment-actions button:disabled { opacity: .55; cursor: default; }
+.experiment-actions button:hover:not(:disabled) { filter: brightness(1.13); }
 .orbit-score { display: flex; gap: clamp(15px, 3vw, 42px); margin: 32px 0 24px; }
 .orbit-score dt { color: #b1bdb3; font-size: 12px; white-space: nowrap; }
 .orbit-score dd { margin: 4px 0 0; font: 500 clamp(1.25rem, 2.5vw, 2rem)/1 ui-monospace, monospace; }
@@ -115,21 +116,74 @@
 .tempo-control { display: flex; align-items: center; gap: 10px; color: #ddd2ed; font-size: 13px; }
 .tempo-control input { accent-color: var(--experiment-accent); width: clamp(90px, 15vw, 155px); }
 .tempo-control output { font-variant-numeric: tabular-nums; min-width: 7ch; }
-.sequencer-scroll { overflow-x: auto; padding: 7px 4px; margin: 14px -4px; }
-.sequencer-grid { min-width: 550px; }
-.sequencer-row { display: grid; grid-template-columns: 56px repeat(16, 1fr); gap: clamp(4px, .75vw, 10px); align-items: center; margin-block: 9px; }
-.sequencer-row > span:first-child { font-size: 12px; font-weight: 650; color: var(--lane-color); }
-.sequencer-row button {
+.sequencer-library {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 20px;
+  padding: 12px;
+  border: 1px solid #cbb8e125;
+  border-radius: 12px;
+  background: #cbb8e10b;
+}
+.sequencer-library label { color: #ddd2ed; font-size: 13px; font-weight: 650; }
+.sequencer-library select, .sequencer-track select {
+  border: 1px solid #cbb8e148;
+  border-radius: 7px;
+  background: #2a2038;
+  color: #f4eaff;
+  font: inherit;
+}
+.sequencer-library select { padding: 7px 10px; font-size: 13px; min-width: min(100%, 165px); }
+.sequencer-scroll { overflow-x: auto; padding: 7px 4px 7px 0; margin: 14px -4px 14px 0; }
+.sequencer-grid { min-width: 650px; }
+.sequencer-row {
+  display: grid;
+  grid-template-columns: 150px repeat(16, minmax(0, 1fr));
+  gap: clamp(4px, .75vw, 10px);
+  align-items: center;
+  margin-block: 8px;
+}
+.sequencer-track {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding-right: 3px;
+  background: #1d162a;
+}
+.sequencer-track > span { margin-right: auto; color: var(--lane-color); font-size: 12px; font-weight: 650; }
+.sequencer-track select { flex: 0 0 auto; width: 42px; padding: 2px 0; font-size: 11px; }
+.sequencer-remove {
+  flex: 0 0 auto;
+  color: #d9cbe9;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  font-size: 15px;
+  cursor: pointer;
+}
+.sequencer-remove:hover { background: #cbb8e127; }
+.sequencer-pad {
   aspect-ratio: 1.25;
   border-radius: 7px;
   border: 1px solid #cbb8e125;
   background: #cbb8e11a;
   cursor: pointer;
 }
-.sequencer-row button:nth-of-type(4n + 1) { border-color: #cbb8e150; }
-.sequencer-row button[aria-pressed='true'] { background: var(--lane-color); border-color: var(--lane-color); box-shadow: 0 0 12px color-mix(in srgb, var(--lane-color) 28%, transparent); }
-.sequencer-row button.is-playing { outline: 2px solid #fff; outline-offset: 1px; }
+.sequencer-pad:nth-of-type(4n + 1) { border-color: #cbb8e150; }
+.sequencer-pad[aria-pressed='true'] { background: var(--lane-color); border-color: var(--lane-color); box-shadow: 0 0 12px color-mix(in srgb, var(--lane-color) 28%, transparent); }
+.sequencer-pad.is-playing { outline: 2px solid #fff; outline-offset: 1px; }
+.sequencer-empty { color: #d1c8e0; font-size: 13px; margin: 24px 0; }
 .sequencer-marks { color: #c6b8d5; font: 11px ui-monospace, monospace; text-align: center; }
+.sequencer-marks > span:first-child { position: sticky; left: 0; z-index: 1; align-self: stretch; background: #1b142a; }
 .sequencer-footer p { font-size: 13px; margin: 0; color: #d1c8e0; }
 
 .experiment-preview { width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
