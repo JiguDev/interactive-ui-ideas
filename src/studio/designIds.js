@@ -1,6 +1,6 @@
 import { PROJECT_ID } from './project.js';
 
-export const BUILT_IN_IDS = ['404-water-tank', 'orbit-relay', 'signal-sequencer'];
+export const BUILT_IN_IDS = ['404-water-tank', 'orbit-relay', 'signal-sequencer', 'goose-duel', 'fridge-face-off', 'chess', 'kaleido-ink'];
 export const BUILT_IN_REVISION = 'built-in';
 
 export function isDesignId(id) {

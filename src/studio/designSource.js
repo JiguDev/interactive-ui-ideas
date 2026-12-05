@@ -29,6 +29,31 @@ const builtInProjects = {
     action: '.experiment-primary',
     expected: 'Loop playing',
   },
+  'goose-duel': {
+    page: 'pages/GooseDuel.jsx',
+    files: ['pages/ArcadeLayout.jsx', 'pages/Arcade.css'],
+    action: '.goose-panel .arcade-primary',
+    expected: 'Reset match',
+  },
+  'fridge-face-off': {
+    page: 'pages/FridgeFaceOff.jsx',
+    files: ['pages/ArcadeLayout.jsx', 'pages/Arcade.css'],
+    action: '.fridge-card',
+    expected: 'Player 1, pick another snack.',
+  },
+  chess: {
+    page: 'pages/ChessGame.jsx',
+    files: ['pages/ArcadeLayout.jsx', 'pages/Arcade.css'],
+    dependencies: { 'chess.js': '1.4.0' },
+    action: '[data-square="e2"]',
+    expected: '',
+  },
+  'kaleido-ink': {
+    page: 'pages/KaleidoInk.jsx',
+    files: ['pages/ArcadeLayout.jsx', 'pages/Arcade.css'],
+    action: '.ink-controls .arcade-primary',
+    expected: 'Pattern stamped',
+  },
 };
 
 export async function loadDesignArtifact(design, { signal, source = false }) {
@@ -70,7 +95,7 @@ createRoot(document.querySelector('#app')).render(
 );
 `,
       ...Object.fromEntries(files),
-      'package.json': JSON.stringify({ dependencies: { react: '19.0.0', 'react-dom': '19.0.0' } }, null, 2) + '\n',
+      'package.json': JSON.stringify({ dependencies: { react: '19.0.0', 'react-dom': '19.0.0', ...project.dependencies } }, null, 2) + '\n',
     },
   };
 }
@@ -83,8 +108,8 @@ function projectDetails(design) {
 }
 
 const builtInSources = import.meta.glob([
-  '../pages/{WaterTank404,OrbitRelay,SignalSequencer}.jsx',
-  '../pages/Experiments.css',
+  '../pages/{WaterTank404,OrbitRelay,SignalSequencer,ArcadeLayout,GooseDuel,FridgeFaceOff,ChessGame,KaleidoInk}.jsx',
+  '../pages/{Experiments,Arcade}.css',
   '../index.css',
   '../{physics,simulation,rendering,audio}/*.js',
   '../data/sequencerPattern.js',

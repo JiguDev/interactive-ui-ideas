@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { lanes, STEPS } from './sequencerPattern.js';
 import '../pages/Experiments.css';
+import '../pages/Arcade.css';
 
 function WaterTankPreview() {
   return (
@@ -62,6 +63,17 @@ function SequencerPreview() {
   );
 }
 
+function ArcadePreview({ design }) {
+  const { theme } = design;
+  const artwork = {
+    goose: <><span>🪿</span><span>🪿</span></>,
+    fridge: <div><i>🥒</i><i>?</i><i>🧁</i><i>?</i><i>🧁</i><i>🥒</i></div>,
+    chess: <div><span>♞</span><span>♛</span></div>,
+    ink: <div />,
+  };
+  return <div className={`arcade-thumb arcade-thumb--${theme}`} aria-hidden="true">{artwork[theme]}</div>;
+}
+
 export const DESIGNS = [
   {
     id: '404-water-tank',
@@ -97,6 +109,54 @@ export const DESIGNS = [
     addedAt: 'Dec 2026',
     preview: SequencerPreview,
     component: lazy(() => import('../pages/SignalSequencer.jsx')),
+  },
+  {
+    id: 'goose-duel',
+    title: 'Goose Duel',
+    category: 'Games',
+    description: 'Two geese, one pond. Wait for the honk, then race to react before your rival. A false start gives them the point.',
+    tags: ['2 Players', 'Reaction', 'Keyboard'],
+    accent: '#ffd38b',
+    addedAt: 'Dec 2026',
+    theme: 'goose',
+    preview: ArcadePreview,
+    component: lazy(() => import('../pages/GooseDuel.jsx')),
+  },
+  {
+    id: 'fridge-face-off',
+    title: 'Fridge Face-Off',
+    category: 'Games',
+    description: 'Take turns raiding the fridge in a two-player memory match. Find more snack pairs than your opponent to win.',
+    tags: ['2 Players', 'Memory', 'Turn-based'],
+    accent: '#ffc0d2',
+    addedAt: 'Dec 2026',
+    theme: 'fridge',
+    preview: ArcadePreview,
+    component: lazy(() => import('../pages/FridgeFaceOff.jsx')),
+  },
+  {
+    id: 'chess',
+    title: 'Chess',
+    category: 'Games',
+    description: 'Play chess together on one board with legal move hints, move history, pawn promotion, undo, and a board flip.',
+    tags: ['2 Players', 'Chess', 'Strategy'],
+    accent: '#cee9ae',
+    addedAt: 'Dec 2026',
+    theme: 'chess',
+    preview: ArcadePreview,
+    component: lazy(() => import('../pages/ChessGame.jsx')),
+  },
+  {
+    id: 'kaleido-ink',
+    title: 'Kaleido Ink',
+    category: 'Creative Tools',
+    description: 'Draw kaleidoscopic patterns with mirrored strokes, three symmetry settings, and a palette of luminous inks.',
+    tags: ['Canvas', 'Drawing', 'Symmetry'],
+    accent: '#97f5d9',
+    addedAt: 'Dec 2026',
+    theme: 'ink',
+    preview: ArcadePreview,
+    component: lazy(() => import('../pages/KaleidoInk.jsx')),
   },
 ];
 
