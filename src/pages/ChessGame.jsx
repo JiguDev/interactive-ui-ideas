@@ -42,12 +42,15 @@ function Promotion({ moves, onChoose, onCancel }) {
   );
 }
 
-function FeedbackControls({ sound, haptics, supportsHaptics, toggle }) {
+function FeedbackControls({ sound, haptics, supportsHaptics, autoFlip, toggle, onFlip }) {
   return (
     <div className="chess-feedback" role="group" aria-label="Game feedback">
       <button type="button" className="arcade-secondary" aria-label="Sound effects" aria-pressed={sound} onClick={() => toggle('sound')}>
         Sound <span>{sound ? 'on' : 'off'}</span>
       </button>
+      {onFlip && <button type="button" className="arcade-secondary" aria-label="Auto-flip board" aria-pressed={autoFlip} onClick={onFlip}>
+        Flip board <span>{autoFlip ? 'on' : 'off'}</span>
+      </button>}
       {supportsHaptics && <button type="button" className="arcade-secondary" aria-label="Haptics" aria-pressed={haptics} onClick={() => toggle('haptics')}>
         Haptics <span>{haptics ? 'on' : 'off'}</span>
       </button>}
@@ -55,7 +58,7 @@ function FeedbackControls({ sound, haptics, supportsHaptics, toggle }) {
   );
 }
 
-function Setup({ settings, onChange, onStart, onCancel, feedback }) {
+function Setup({ settings, onChange, onStart, onCancel, feedback, onFlip }) {
   const update = (key, value) => onChange((previous) => ({ ...previous, [key]: value }));
   function startIfValid(form) {
     if (form.reportValidity()) onStart();
@@ -108,7 +111,7 @@ function Setup({ settings, onChange, onStart, onCancel, feedback }) {
           </label>
         </div>
       </>}
-      <FeedbackControls {...feedback} />
+      <FeedbackControls {...feedback} onFlip={settings.mode === 'local' ? onFlip : null} />
       <div className="arcade-actions">
         <button className="arcade-primary" type="button" onClick={(event) => startIfValid(event.currentTarget.form)}>Start game</button>
         {onCancel && <button className="arcade-secondary" type="button" onClick={onCancel}>Cancel</button>}
@@ -167,6 +170,7 @@ function MoveEffects({ animation, flipped }) {
 export default function ChessGame() {
   const feedback = useChessFeedback();
   const { onMove: playFeedback } = feedback;
+  const autoFlip = useRef(feedback.autoFlip);
   const [idleBoard] = useState(() => new Chess());
   const [match, setMatch] = useState(null);
   const matchRef = useRef(null);
@@ -222,7 +226,7 @@ export default function ChessGame() {
     if (human) focusSquare(move.to);
     const nextFlip = current.settings.mode === 'local' ? current.game.turn() === 'b' : undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      if (nextFlip !== undefined) setFlipped(nextFlip);
+      if (autoFlip.current && nextFlip !== undefined) setFlipped(nextFlip);
     } else {
       motionLock.current = true;
       setAnimation({ move, pieces: motionPieces(move), nextFlip });
@@ -247,7 +251,7 @@ export default function ChessGame() {
   useEffect(() => {
     if (!animation) return;
     const timer = setTimeout(() => {
-      if (animation.nextFlip !== undefined) {
+      if (autoFlip.current && animation.nextFlip !== undefined) {
         setFlipped(animation.nextFlip);
         const focused = document.activeElement;
         setHandoff({ square: boardRef.current?.contains(focused) ? focused.dataset.square : null });
@@ -338,6 +342,13 @@ export default function ChessGame() {
     focusSquare(files[nextColumn] + (flipped ? nextRow + 1 : 8 - nextRow));
   }
 
+  function toggleAutoFlip() {
+    autoFlip.current = feedback.toggle('autoFlip');
+    if (autoFlip.current && match?.settings.mode === 'local' && !motionLock.current) {
+      setFlipped(match.game.turn() === 'b');
+    }
+  }
+
   function startGame(settings) {
     feedback.prime();
     const now = performance.now();
@@ -369,7 +380,7 @@ export default function ChessGame() {
     setSelected(null);
     setResigning(false);
     setFocusedSquare(undone.from);
-    if (match.settings.mode === 'local') setFlipped(match.game.turn() === 'b');
+    if (autoFlip.current && match.settings.mode === 'local') setFlipped(match.game.turn() === 'b');
     refresh();
   }
 
@@ -393,7 +404,7 @@ export default function ChessGame() {
       <div className={`chess-layout${configuring ? ' is-configuring' : ''}`}>
         <aside ref={setupRef} className="arcade-panel chess-side">
           {configuring
-            ? <Setup settings={setup} onChange={setSetup} feedback={feedback} onStart={() => startGame(setup)} onCancel={match ? () => setConfiguring(false) : null} />
+            ? <Setup settings={setup} onChange={setSetup} feedback={feedback} onFlip={toggleAutoFlip} onStart={() => startGame(setup)} onCancel={match ? () => setConfiguring(false) : null} />
             : <div className="chess-match-details">
                 <span>{match.settings.mode === 'ai' ? `vs AI · ${LEVELS[match.settings.difficulty].label}` : '2 Players'}</span>
                 <span>{match.settings.timed ? `${match.settings.minutes} min + ${match.settings.increment} ${match.settings.unit === 'minutes' ? 'min' : 'sec'}` : 'Untimed'}</span>
@@ -456,7 +467,7 @@ export default function ChessGame() {
                 {!result && !aiTurn && !resigning &&
                   <button className="arcade-secondary" type="button" onClick={() => setResigning(true)}>Resign</button>}
               </div>
-              <FeedbackControls {...feedback} />
+              <FeedbackControls {...feedback} onFlip={match.settings.mode === 'local' ? toggleAutoFlip : null} />
             </div>
               {resigning && <div className="chess-resign">
                 <p>Resign as {COLORS[turn]}?</p>

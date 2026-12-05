@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const STORAGE_KEY = 'living-ui:chess:feedback';
-const DEFAULTS = { sound: true, haptics: true };
+const DEFAULTS = { sound: true, haptics: true, autoFlip: true };
 const HAPTICS = { check: [35], mate: [70, 55, 140] };
 const FADE = 0.0001;
 
@@ -83,6 +83,7 @@ function loadPreferences() {
     return {
       sound: typeof saved?.sound === 'boolean' ? saved.sound : DEFAULTS.sound,
       haptics: typeof saved?.haptics === 'boolean' ? saved.haptics : DEFAULTS.haptics,
+      autoFlip: typeof saved?.autoFlip === 'boolean' ? saved.autoFlip : DEFAULTS.autoFlip,
     };
   } catch {
     return DEFAULTS;
@@ -128,6 +129,7 @@ export function useChessFeedback() {
       }
     }
     if (key === 'haptics' && !next.haptics) vibrate(0);
+    return next[key];
   };
 
   const prime = useCallback(() => {
