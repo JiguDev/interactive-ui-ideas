@@ -2,6 +2,83 @@ const MELODY = [0, 3, 7, 10, 7, 5, 3, 0];
 const BASS_LINE = [0, 3, -2, 5];
 const MIN_GAIN = 0.0001;
 
+// Older iOS versions use the media category while an HTML audio element is playing.
+function silentWave() {
+  const frames = 1000;
+  const bytes = new Uint8Array(44 + frames);
+  const header = new DataView(bytes.buffer);
+  const writeLabel = (offset, text) => bytes.set([...text].map((character) => character.charCodeAt(0)), offset);
+  writeLabel(0, 'RIFF');
+  header.setUint32(4, bytes.length - 8, true);
+  writeLabel(8, 'WAVEfmt ');
+  header.setUint32(16, 16, true);
+  header.setUint16(20, 1, true);
+  header.setUint16(22, 1, true);
+  header.setUint32(24, 8000, true);
+  header.setUint32(28, 8000, true);
+  header.setUint16(32, 1, true);
+  header.setUint16(34, 8, true);
+  writeLabel(36, 'data');
+  header.setUint32(40, frames, true);
+  bytes.fill(128, 44);
+  return `data:audio/wav;base64,${btoa(String.fromCharCode(...bytes))}`;
+}
+
+export function createPlaybackRoute() {
+  const session = navigator.audioSession;
+  const legacyIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let previousType;
+  let carrier;
+
+  return {
+    activate() {
+      if (session) {
+        try {
+          const type = session.type;
+          session.type = 'playback';
+          previousType ??= type;
+          return;
+        } catch {
+          // Embedded browsers can expose the API without allowing the category change.
+        }
+      }
+      if (legacyIOS && !carrier) {
+        carrier = new Audio(silentWave());
+        carrier.loop = true;
+        carrier.setAttribute('playsinline', '');
+      }
+      if (carrier?.paused) void carrier.play().catch(() => {});
+    },
+    release() {
+      carrier?.pause();
+      if (previousType !== undefined) {
+        try {
+          if (session.type === 'playback') session.type = previousType;
+        } catch {
+          // The browser can revoke access to the audio session.
+        }
+        previousType = undefined;
+      }
+    },
+  };
+}
+
+export async function resumeSequencerAudio(context) {
+  let timer;
+  try {
+    await Promise.race([
+      context.resume(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Audio resume timed out.')), 3000);
+      }),
+    ]);
+    if (context.state !== 'running') throw new Error('Audio output is interrupted.');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const melodicVoices = {
   bass: { wave: 'triangle', volume: .12, length: .20, attack: .006, falloff: .07 },
   subBass: { wave: 'sine', volume: .25, length: .48, attack: .008, falloff: .16, bend: 65, overtones: [[2, .12]] },
