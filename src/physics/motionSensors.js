@@ -148,14 +148,19 @@ export function createMotionSensors({ onTilt, onShake, onPermissionChange }) {
     }
   };
 
+  // A sandbox can expose the request API even when its policy blocks the events.
+  const policy = document.permissionsPolicy ?? document.featurePolicy;
+  const motionAllowed = !policy || (policy.allowsFeature('accelerometer') && policy.allowsFeature('gyroscope'));
   const needsExplicitPermission =
-    typeof window !== 'undefined' &&
+    motionAllowed && typeof window !== 'undefined' &&
     ((typeof window.DeviceOrientationEvent !== 'undefined' &&
       typeof window.DeviceOrientationEvent.requestPermission === 'function') ||
       (typeof window.DeviceMotionEvent !== 'undefined' &&
         typeof window.DeviceMotionEvent.requestPermission === 'function'));
 
-  if (needsExplicitPermission) {
+  if (!motionAllowed) {
+    permissionState = 'unavailable';
+  } else if (needsExplicitPermission) {
     permissionState = 'prompt';
   } else {
     permissionState = 'granted';

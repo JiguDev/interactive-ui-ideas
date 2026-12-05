@@ -80,6 +80,9 @@ export function frameDocument({ js, css }, channel = '') {
 <div id="app"></div>
 <script>
 const report = (error) => parent.postMessage({ channel: ${value(channel)}, error }, '*');
+addEventListener('hashchange', () => {
+  if (location.hash === '#/') parent.postMessage({ channel: ${value(channel)}, goHome: true }, '*');
+});
 addEventListener('error', (event) => report(event.message || 'A resource failed to load.'));
 addEventListener('unhandledrejection', (event) => report(String(event.reason)));
 const style = document.createElement('style');

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { frameDocument } from './project.js';
 
-export default function DesignFrame({ bundle, title }) {
+export default function DesignFrame({ bundle, title, onNavigateHome }) {
   const frame = useRef(null);
   const [{ channel, document }] = useState(() => {
     const channel = crypto.randomUUID?.() ?? Math.random().toString(36);
@@ -12,15 +12,15 @@ export default function DesignFrame({ bundle, title }) {
   useEffect(() => {
     function onMessage(event) {
       const data = event.data;
-      if (event.source === frame.current?.contentWindow && data?.channel === channel && typeof data.error === 'string') {
-        setError(data.error.slice(0, 600));
-      }
+      if (event.source !== frame.current?.contentWindow || data?.channel !== channel) return;
+      if (typeof data.error === 'string') setError(data.error.slice(0, 600));
+      if (data.goHome === true && navigator.userActivation?.isActive) onNavigateHome?.();
     }
     window.addEventListener('message', onMessage);
     const element = frame.current;
     element.srcdoc = document;
     return () => window.removeEventListener('message', onMessage);
-  }, [channel, document]);
+  }, [channel, document, onNavigateHome]);
 
   return (
     <div className="design-frame">

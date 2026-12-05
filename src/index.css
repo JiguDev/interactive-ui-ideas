@@ -372,9 +372,27 @@ body,
 }
 
 .design-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 12px 20px 18px;
   border-block-start: 1px solid rgba(255, 255, 255, 0.07);
 }
+
+.design-card-edit {
+  position: relative;
+  z-index: 1;
+  border: 1px solid #a6c3d643;
+  border-radius: 8px;
+  padding: 6px 9px;
+  color: #ecf5f9;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.design-card-edit:hover { background: #a6c3d626; }
 
 .design-card-cta {
   display: inline-flex;

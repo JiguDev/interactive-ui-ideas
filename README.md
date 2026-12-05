@@ -21,6 +21,12 @@ The compiler resolves imported packages through esm.sh and bundles them with the
 
 **Save & preview** compiles the current draft for this tab. Draft files and card details are saved in this browser. **Save & submit** builds a fresh bundle, loads it in a separate Chromium session, checks for visible content, and clicks the first visible button or the chosen selector. If there is no button, the smoke test clicks the center of the document. Add expected text to assert that a specific interaction changes the page.
 
+## Edit an existing design
+
+Open **Edit code** on a gallery card. Studio loads the published source and card settings and stores a separate local draft for that design. For the built-in designs, the initial draft contains the React page, its dependencies, and a Studio entry file generated from the repository source.
+
+Use **Save & preview** to try the draft, then **Save update** with a contributor key to run the publish checks and update the existing card at the same URL. Edited built-in designs are published as sandboxed community artifacts under their original IDs. Updates commit only the catalog and the design artifact. If someone publishes a newer revision while you are editing, Studio keeps your draft and blocks the outdated submission.
+
 ## Deploy on Vercel
 
 Use the Vite framework preset and set these server-side environment variables on the deployment that should accept submissions.

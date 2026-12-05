@@ -1,5 +1,5 @@
 import { compileProject, readProject, StudioError } from './compile.js';
-import { PROJECT_ID } from '../src/studio/project.js';
+import { isDesignId } from '../src/studio/designIds.js';
 import { createRepository } from './github.js';
 import { smokeTest } from './smoke.js';
 
@@ -41,10 +41,12 @@ export async function handleStudio(request, env = process.env) {
     if (request.method === 'GET') {
       if (!url.searchParams.has('id')) return json({ designs: await repository.catalog() });
       const id = url.searchParams.get('id');
-      if (!PROJECT_ID.test(id)) throw new StudioError('Design not found.', 404);
+      if (!isDesignId(id)) throw new StudioError('Design not found.', 404);
       const project = await repository.artifact(id);
       if (!project) throw new StudioError('Design not found.', 404);
-      return json({ js: project.js, css: project.css });
+      return json(url.searchParams.get('source') === '1'
+        ? { source: project.source, design: project.design }
+        : { js: project.js, css: project.css });
     }
     if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
     const intent = url.searchParams.get('action');
@@ -54,11 +56,17 @@ export async function handleStudio(request, env = process.env) {
     if (activeBuilds >= 4) throw new StudioError('Studio is busy. Try again in a moment.', 429);
     activeBuilds += 1;
     try {
-      const project = readProject(await parseBody(request), publishing);
+      const input = await parseBody(request);
+      const edit = publishing ? input?.edit : undefined;
+      if (edit !== undefined && (!edit || !isDesignId(edit.id) || typeof edit.revision !== 'string' ||
+          !edit.revision || edit.revision.length > 80)) {
+        throw new StudioError('A valid design and base revision are required to publish an edit.');
+      }
+      const project = readProject(input, publishing);
       const bundle = await compileProject(project);
       if (!publishing) return json(bundle);
       await smokeTest(bundle, project, env);
-      return json(await repository.commit(project, bundle));
+      return json(await repository.commit(project, bundle, edit));
     } finally {
       activeBuilds -= 1;
     }

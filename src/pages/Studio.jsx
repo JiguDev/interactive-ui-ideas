@@ -2,24 +2,57 @@ import { useEffect, useRef, useState } from 'react';
 import CodeEditor from '../studio/CodeEditor.jsx';
 import DesignFrame from '../studio/DesignFrame.jsx';
 import { studioRequest } from '../studio/api.js';
+import { designRevision } from '../studio/designIds.js';
+import { loadEditableDesign } from '../studio/designSource.js';
 import { FILE_LIMIT, FILE_PATH, newProject } from '../studio/project.js';
 import './Studio.css';
 
 const DRAFT_KEY = 'living-ui:studio:v1';
 
-function loadDraft() {
+function openFile(project) {
+  return Object.hasOwn(project.files, project.preferredFile) ? project.preferredFile : project.entry;
+}
+
+function loadDraft(draftKey, initialProject) {
   try {
-    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
-    if (Object.hasOwn(draft?.files ?? {}, 'package.json')) return draft;
+    const draft = JSON.parse(localStorage.getItem(draftKey));
+    if (draft?.files && Object.hasOwn(draft.files, draft.entry)) return draft;
   } catch {
     // Local storage is optional for the editor.
   }
-  return newProject;
+  return initialProject;
 }
 
-export default function Studio({ onPublished }) {
-  const [project, setProject] = useState(loadDraft);
-  const [selected, setSelected] = useState(project.entry);
+export default function Studio({ design, onPublished }) {
+  const [initialProject, setInitialProject] = useState(design ? null : newProject);
+  const [loadError, setLoadError] = useState('');
+  const revision = design && designRevision(design);
+  useEffect(() => {
+    if (!design) return;
+    const request = new AbortController();
+    loadEditableDesign(design, request.signal).then((project) => {
+      if (!request.signal.aborted) {
+        setInitialProject(project);
+        setLoadError('');
+      }
+    }).catch((error) => {
+      if (!request.signal.aborted) setLoadError(error.message);
+    });
+    return () => request.abort();
+  }, [design?.id, revision]);
+
+  if (!initialProject) return <main className="studio-shell">
+    <a className="nav-back-pill" href="#/">← Collection</a>
+    {loadError ? <p role="alert">{loadError}</p> : <p role="status">Loading design source…</p>}
+  </main>;
+
+  return <StudioEditor onPublished={onPublished} design={design} initialProject={initialProject} />;
+}
+
+function StudioEditor({ onPublished, design, initialProject }) {
+  const draftKey = design ? `${DRAFT_KEY}:${design.id}` : DRAFT_KEY;
+  const [project, setProject] = useState(() => loadDraft(draftKey, initialProject));
+  const [selected, setSelected] = useState(() => openFile(project));
   const [newFile, setNewFile] = useState('');
   const [key, setKey] = useState('');
   const [preview, setPreview] = useState(null);
@@ -28,22 +61,25 @@ export default function Studio({ onPublished }) {
   const [published, setPublished] = useState(null);
   const [stored, setStored] = useState(true);
   const [requestId, setRequestId] = useState(0);
+  const [editorReset, setEditorReset] = useState(0);
   const requestRef = useRef(null);
   const previewPanel = useRef(null);
 
   useEffect(() => {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(project));
+      localStorage.setItem(draftKey, JSON.stringify(project));
       setStored(true);
     } catch {
       setStored(false);
     }
-  }, [project]);
+  }, [draftKey, project]);
 
   useEffect(() => () => requestRef.current?.abort(), []);
 
   const source = project.files[selected] ?? '';
   const isStale = preview && preview.files !== project.files;
+  const latestRevision = published ? designRevision(published.design) : initialProject.baseRevision;
+  const outdated = design && project.baseRevision !== latestRevision;
   const update = (field, value) => setProject((previous) => ({ ...previous, [field]: value }));
 
   function addFile(event) {
@@ -89,10 +125,14 @@ export default function Studio({ onPublished }) {
           'Content-Type': 'application/json',
           ...(publishing && key.trim() ? { Authorization: `Bearer ${key.trim()}` } : {}),
         },
-        body: JSON.stringify(project),
+        body: JSON.stringify({
+          ...project,
+          ...(publishing && design ? { edit: { id: design.id, revision: project.baseRevision } } : {}),
+        }),
         signal: request.signal,
       });
       if (publishing) {
+        if (design) setProject((draft) => ({ ...draft, baseRevision: designRevision(data.design) }));
         onPublished(data.design);
         setPublished(data);
         setKey('');
@@ -121,22 +161,32 @@ export default function Studio({ onPublished }) {
       <div className="studio-intro">
         <div>
           <h1>Design Studio</h1>
-          <p>Build an interactive page, preview your changes, and publish it to the collection.</p>
+          <p>{design ? `Editing ${design.title}` : 'Build an interactive page, preview your changes, and publish it to the collection.'}</p>
         </div>
         <div className="studio-actions">
           <button className="studio-button" onClick={() => run('preview')} disabled={Boolean(busy)}>
             {busy === 'preview' ? 'Compiling…' : 'Save & preview'}
           </button>
-          <button className="studio-button studio-primary" onClick={() => run('publish')} disabled={Boolean(busy)}>
-            {busy === 'publish' ? 'Testing & publishing…' : 'Save & submit'}
+          <button className="studio-button studio-primary" onClick={() => run('publish')} disabled={Boolean(busy) || outdated}>
+            {busy === 'publish' ? 'Testing & publishing…' : design ? 'Save update' : 'Save & submit'}
           </button>
         </div>
       </div>
 
+      {outdated && <div className="studio-feedback">
+        <p className="studio-error">A newer version was published. Your local draft is still available.</p>
+        <button className="studio-button" type="button" onClick={() => {
+          setProject(initialProject);
+          setSelected(openFile(initialProject));
+          setEditorReset((value) => value + 1);
+          setPreview(null);
+          setNotice(null);
+        }}>Discard draft and load published version</button>
+      </div>}
       <div className="studio-feedback" aria-live="polite">
         {notice && <pre className={notice.error ? 'studio-error' : 'studio-success'}>{notice.text}</pre>}
         {published && <p className="studio-success">
-          {published.duplicate ? 'This version is already published.' : 'Published to the collection.'}
+          {published.duplicate ? 'This version is already published.' : design ? 'Design updated in the collection.' : 'Published to the collection.'}
           {' '}<a href={`#/design/${published.design.id}`}>Open design</a>
           {published.commitUrl && <> · <a href={published.commitUrl} target="_blank" rel="noreferrer">View commit</a></>}
         </p>}
@@ -177,7 +227,7 @@ export default function Studio({ onPublished }) {
             {selected !== project.entry && selected !== 'package.json' &&
               <button className="studio-text-button" onClick={removeFile}>Delete file</button>}
           </div>
-          <CodeEditor key={selected} name={selected} source={source}
+          <CodeEditor key={`${selected}:${editorReset}`} name={selected} source={source}
             onChange={(content) => setProject((previous) => ({
               ...previous, files: { ...previous.files, [selected]: content },
             }))} />

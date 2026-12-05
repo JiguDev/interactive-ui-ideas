@@ -186,6 +186,9 @@ export default function HomeGallery({ designs, onOpenDesign }) {
                       />
                     </svg>
                   </span>
+                  <a className="design-card-edit" href={`#/studio/${design.id}`} aria-label={`Edit code for ${design.title}`}>
+                    Edit code
+                  </a>
                 </footer>
               </article>
             );

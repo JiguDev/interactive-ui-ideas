@@ -140,3 +140,5 @@
   .studio-files ul { display: flex; flex-wrap: wrap; gap: 4px; }
   .studio-settings { grid-template-columns: 1fr; }
 }
+
+.community-stage .community-edit { margin-inline-start: auto; white-space: nowrap; }

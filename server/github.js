@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { StudioError } from './compile.js';
+import { BUILT_IN_IDS, BUILT_IN_REVISION, designRevision } from '../src/studio/designIds.js';
 
 const CATALOG_PATH = 'community/catalog.json';
 
@@ -46,20 +47,45 @@ export function createRepository(env) {
     async artifact(id) {
       return repo ? readFile(`community/projects/${id}.json`, 'main', true) : null;
     },
-    async commit(project, bundle) {
+    async commit(project, bundle, edit) {
       const { title, category, description, tags, ...source } = project;
       const slug = title.toLowerCase().replace(/[^a-z\d]+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || 'design';
       const fingerprint = createHash('sha256').update(JSON.stringify(project)).digest('hex').slice(0, 16);
-      const id = `community-${slug}-${fingerprint}`;
-      const design = { id, title, category, description, tags, publishedAt: new Date().toISOString() };
-      const artifact = { ...bundle, source: { files: source.files, entry: source.entry, action: source.action, expected: source.expected } };
+      const id = edit?.id ?? `community-${slug}-${fingerprint}`;
+      const builtIn = BUILT_IN_IDS.includes(id);
 
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const head = (await github(`/repos/${repo}/git/ref/heads/main`)).object.sha;
         const catalog = await readFile(CATALOG_PATH, head);
         const existing = catalog.find((item) => item.id === id);
-        if (existing) return { design: existing, duplicate: true };
-        if (catalog.length >= 500) throw new StudioError('The community collection has reached 500 designs.', 409);
+        if (existing && (existing.revision === fingerprint || (!edit && !existing.revision))) {
+          return { design: existing, duplicate: true };
+        }
+        if (edit) {
+          if (!existing && !builtIn) throw new StudioError('This design is no longer in the collection.', 404);
+          const currentRevision = existing ? designRevision(existing) : BUILT_IN_REVISION;
+          if (edit.revision !== currentRevision) {
+            throw new StudioError('This design changed after you opened it. Refresh Studio to load the latest published version.', 409);
+          }
+        } else if (existing) {
+          throw new StudioError('This design already exists and has been edited. Open it in Studio to update it.', 409);
+        } else if (catalog.length >= 500) {
+          throw new StudioError('The community collection has reached 500 designs.', 409);
+        }
+
+        const now = new Date().toISOString();
+        const design = {
+          id, title, category, description, tags, revision: fingerprint,
+          publishedAt: existing?.publishedAt ?? now,
+          ...(edit ? { updatedAt: now } : {}),
+        };
+        const artifact = {
+          ...bundle, design,
+          source: { files: source.files, entry: source.entry, action: source.action, expected: source.expected },
+        };
+        const updatedCatalog = existing
+          ? catalog.map((item) => item.id === id ? design : item)
+          : [design, ...catalog];
         const addition = (path, data) => ({
           path, contents: Buffer.from(JSON.stringify(data, null, 2) + '\n').toString('base64'),
         });
@@ -71,9 +97,9 @@ export function createRepository(env) {
             variables: { input: {
               branch: { repositoryNameWithOwner: repo, branchName: 'main' },
               expectedHeadOid: head,
-              message: { headline: `Publish design ${id}` },
+              message: { headline: `${edit ? 'Update' : 'Publish'} design ${id}` },
               fileChanges: { additions: [
-                addition(CATALOG_PATH, [design, ...catalog]),
+                addition(CATALOG_PATH, updatedCatalog),
                 addition(`community/projects/${id}.json`, artifact),
               ] },
             } },
